@@ -1,17 +1,16 @@
 name: clearml
 services:
-
   apiserver:
     hostname: apiserver
     command:
-    - apiserver
+      - apiserver
     container_name: clearml-apiserver
     image: dockerhub.timeweb.cloud/allegroai/clearml:2.0.0
     restart: unless-stopped
     volumes:
-    - logs:/var/log/clearml
-    - ./private:/opt/clearml/config:ro
-    - data_fileserver:/mnt/fileserver
+      - logs:/var/log/clearml
+      - ./private:/opt/clearml/config:ro
+      - data_fileserver:/mnt/fileserver
     depends_on:
       - redis
       - mongo
@@ -29,13 +28,12 @@ services:
       CLEARML__services__async_urls_delete__enabled: "true"
       CLEARML__services__async_urls_delete__fileserver__url_prefixes: "[${CLEARML_FILES_HOST:-http://localhost:8081}]"
     ports:
-    - "127.0.0.1:8008:8008"
+      - "127.0.0.1:8008:8008"
     networks:
       - bagel
       - frontend
 
   elasticsearch:
-
     networks:
       - bagel
     container_name: clearml-elastic
@@ -71,18 +69,18 @@ services:
       - bagel
       - frontend
     command:
-    - fileserver
+      - fileserver
     container_name: clearml-fileserver
     image: dockerhub.timeweb.cloud/allegroai/clearml:2.0.0
     environment:
       CLEARML__fileserver__delete__allow_batch: "true"
     restart: unless-stopped
     volumes:
-    - logs:/var/log/clearml
-    - data_fileserver:/mnt/fileserver
-    - ./private:/opt/clearml/config:ro
+      - logs:/var/log/clearml
+      - data_fileserver:/mnt/fileserver
+      - ./private:/opt/clearml/config:ro
     ports:
-    - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8081:8081"
 
   mongo:
     networks:
@@ -92,8 +90,8 @@ services:
     restart: unless-stopped
     command: --setParameter internalQueryMaxBlockingSortMemoryUsageBytes=196100200
     volumes:
-    - mongo_db:/data/db
-    - mongo_configdb:/data/configdb
+      - mongo_db:/data/db
+      - mongo_configdb:/data/configdb
 
   redis:
     networks:
@@ -102,19 +100,19 @@ services:
     image: dockerhub.timeweb.cloud/library/redis:6.2
     restart: unless-stopped
     volumes:
-    - data_redis:/data
+      - data_redis:/data
 
   webserver:
     hostname: webserver
     command:
-    - webserver
+      - webserver
     container_name: clearml-webserver
     image: dockerhub.timeweb.cloud/allegroai/clearml:2.0.0
     restart: unless-stopped
     depends_on:
       - apiserver
     ports:
-    - "127.0.0.1:18082:80"
+      - "127.0.0.1:18082:80"
     networks:
       - bagel
       - frontend
@@ -150,13 +148,35 @@ services:
       - logs:/var/log/clearml
       - ./private:/opt/clearml/config:ro
 
+  agent:
+    image: dockerhub.timeweb.cloud/library/python:3.11-slim
+    container_name: clearml-agent
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - apiserver
+    environment:
+      CLEARML_API_HOST: http://localhost:8008
+      CLEARML_WEB_HOST: http://localhost:18082
+      CLEARML_FILES_HOST: http://localhost:8081
+      CLEARML_WORKER_ID: homelab-worker
+    volumes:
+      - ./private/clearml.conf:/root/clearml.conf:ro
+      - agent_cache:/root/.clearml
+    command:
+      - bash
+      - -ec
+      - |
+        apt-get update
+        apt-get install -y --no-install-recommends git
+        pip install clearml-agent
+        clearml-agent daemon --foreground --cpu-only --queue default services --create-queue
 
 networks:
   frontend:
     driver: bridge
   bagel:
-     driver: bridge
-
+    driver: bridge
 
 volumes:
   logs:
@@ -171,3 +191,4 @@ volumes:
     name: clearml_mongo_db
   mongo_configdb:
     name: clearml_mongo_configdb
+  agent_cache:
