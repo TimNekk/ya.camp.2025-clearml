@@ -272,6 +272,23 @@ services:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
 
+  quality-exporter:
+    build:
+      context: ./monitoring/exporter
+    container_name: clearml-quality-exporter
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - serving
+      - triton
+    environment:
+      CLEARML_API_HOST: http://localhost:8008
+      CLEARML_WEB_HOST: http://localhost:18082
+      CLEARML_FILES_HOST: http://localhost:8081
+    volumes:
+      - ./private/clearml.conf:/root/clearml.conf:ro
+      - quality_cache:/root/.clearml
+
 networks:
   frontend:
     driver: bridge
@@ -295,3 +312,4 @@ volumes:
   triton_cache:
   prometheus_data:
   grafana_data:
+  quality_cache:
