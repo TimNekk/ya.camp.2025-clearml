@@ -1,0 +1,94 @@
+groups:
+  - name: mlops-infrastructure
+    rules:
+      - alert: TritonDown
+        expr: up{job="triton"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Triton is unavailable"
+          description: "Prometheus cannot scrape Triton metrics."
+
+      - alert: QualityExporterDown
+        expr: up{job="model-quality"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Quality exporter is unavailable"
+          description: "Model quality monitoring is down."
+
+  - name: mlops-performance
+    rules:
+      - alert: HighInferenceLatency
+        expr: |
+          (
+            sum by(model) (
+              rate(nv_inference_request_duration_us[5m])
+            )
+            /
+            sum by(model) (
+              rate(nv_inference_request_success[5m])
+            )
+          ) / 1000 > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency on {{ $labels.model }}"
+          description: "Average latency is {{ $value }} ms."
+
+      - alert: InferenceErrors
+        expr: |
+          sum by(model) (
+            increase(nv_inference_request_failure[5m])
+          ) > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Inference errors on {{ $labels.model }}"
+          description: "More than 5 failed requests in 5 minutes."
+
+  - name: mlops-quality
+    rules:
+      - alert: ModelAccuracyLow
+        expr: |
+          (ml_model_accuracy < 0.70)
+          and on(model)
+          (ml_model_evaluation_success == 1)
+          and on(model)
+          (time() - ml_model_last_success_timestamp_seconds < 1200)
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Accuracy degradation on {{ $labels.model }}"
+          description: "Accuracy dropped to {{ $value }}."
+
+      - alert: ModelF1Low
+        expr: |
+          (ml_model_f1_score < 0.70)
+          and on(model)
+          (ml_model_evaluation_success == 1)
+          and on(model)
+          (time() - ml_model_last_success_timestamp_seconds < 1200)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low F1 score on {{ $labels.model }}"
+          description: "F1 score dropped to {{ $value }}."
+
+      - alert: ModelEvaluationFailed
+        expr: |
+          (ml_model_evaluation_success == 0)
+          or
+          (time() - ml_model_last_success_timestamp_seconds > 1200)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Evaluation failed for {{ $labels.model }}"
+          description: "Evaluation failed or results are outdated."

@@ -290,6 +290,34 @@ services:
       - ./private/clearml.conf:/root/clearml.conf:ro
       - quality_cache:/root/.clearml
 
+  alertmanager:
+    image: dockerhub.timeweb.cloud/prom/alertmanager:v0.28.1
+    container_name: clearml-alertmanager
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.listen-address=127.0.0.1:19093
+      - --cluster.listen-address=
+
+  ntfy:
+    image: dockerhub.timeweb.cloud/binwiederhier/ntfy:latest
+    container_name: clearml-ntfy
+    restart: unless-stopped
+    network_mode: host
+    command: serve
+    environment:
+      NTFY_LISTEN_HTTP: "127.0.0.1:19095"
+      NTFY_BASE_URL: "http://localhost:19095"
+      NTFY_CACHE_FILE: "/var/cache/ntfy/cache.db"
+      NTFY_CACHE_DURATION: "72h"
+    volumes:
+      - ntfy_cache:/var/cache/ntfy
+
 networks:
   frontend:
     driver: bridge
@@ -314,3 +342,5 @@ volumes:
   prometheus_data:
   grafana_data:
   quality_cache:
+  alertmanager_data:
+  ntfy_cache:
