@@ -172,6 +172,46 @@ services:
         pip install clearml-agent
         clearml-agent daemon --foreground --cpu-only --queue default services --create-queue
 
+  serving:
+    image: dockerhub.timeweb.cloud/clearml/clearml-serving-inference:latest
+    container_name: clearml-serving
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - apiserver
+      - fileserver
+    environment:
+      CLEARML_API_HOST: http://localhost:8008
+      CLEARML_WEB_HOST: http://localhost:18082
+      CLEARML_FILES_HOST: http://localhost:8081
+      CLEARML_SERVING_TASK_ID: ${SERVING_ID}
+      CLEARML_SERVING_PORT: "8090"
+      CLEARML_SERVING_POLL_FREQ: "1.0"
+      CLEARML_EXTRA_PYTHON_PACKAGES: "scikit-learn==1.2.2 numpy==1.26.4 joblib"
+      UVICORN_EXTRA_ARGS: "--host 127.0.0.1"
+    volumes:
+      - ./private/clearml.conf:/root/clearml.conf:ro
+
+  streamlit:
+    image: dockerhub.timeweb.cloud/library/python:3.11-slim
+    container_name: clearml-streamlit
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - serving
+    volumes:
+      - ../mlops-example/5.app.py:/app/app.py:ro
+    working_dir: /app
+    command:
+      - bash
+      - -ec
+      - |
+        pip install streamlit requests
+        streamlit run app.py \
+          --server.address=127.0.0.1 \
+          --server.port=8501 \
+          --server.headless=true
+
 networks:
   frontend:
     driver: bridge
