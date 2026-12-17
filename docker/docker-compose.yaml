@@ -239,6 +239,8 @@ services:
       - --metrics-port=19002
       - --model-control-mode=explicit
       - --exit-on-error=false
+      - --load-model=sentiment_v1
+      - --load-model=sentiment_v2
 
 networks:
   frontend:
