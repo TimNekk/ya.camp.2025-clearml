@@ -1,7 +1,7 @@
 import requests
 import streamlit as st
 
-API_URL = "http://127.0.0.1:8090/serve/sentiment"
+API_URL = "http://127.0.0.1:8090/serve/production"
 
 st.set_page_config(
     page_title="Amazon Reviews",
