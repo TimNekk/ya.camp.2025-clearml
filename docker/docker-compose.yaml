@@ -212,6 +212,34 @@ services:
           --server.port=8501 \
           --server.headless=true
 
+  triton:
+    build:
+      context: ./triton
+    container_name: clearml-triton
+    restart: unless-stopped
+    network_mode: host
+    shm_size: "1gb"
+    environment:
+      CLEARML_API_HOST: http://localhost:8008
+      CLEARML_WEB_HOST: http://localhost:18082
+      CLEARML_FILES_HOST: http://localhost:8081
+      CUDA_VISIBLE_DEVICES: ""
+    volumes:
+      - ./triton/models:/models:ro
+      - ./private/clearml.conf:/root/clearml.conf:ro
+      - triton_cache:/root/.clearml
+    command:
+      - tritonserver
+      - --model-repository=/models
+      - --http-address=127.0.0.1
+      - --http-port=9000
+      - --grpc-address=127.0.0.1
+      - --grpc-port=9001
+      - --metrics-address=127.0.0.1
+      - --metrics-port=9002
+      - --model-control-mode=explicit
+      - --exit-on-error=false
+
 networks:
   frontend:
     driver: bridge
@@ -232,3 +260,4 @@ volumes:
   mongo_configdb:
     name: clearml_mongo_configdb
   agent_cache:
+  triton_cache:
