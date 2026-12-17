@@ -232,11 +232,11 @@ services:
       - tritonserver
       - --model-repository=/models
       - --http-address=127.0.0.1
-      - --http-port=9000
+      - --http-port=19000
       - --grpc-address=127.0.0.1
-      - --grpc-port=9001
+      - --grpc-port=19001
       - --metrics-address=127.0.0.1
-      - --metrics-port=9002
+      - --metrics-port=19002
       - --model-control-mode=explicit
       - --exit-on-error=false
 
