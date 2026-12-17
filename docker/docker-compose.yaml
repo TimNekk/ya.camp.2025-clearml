@@ -242,6 +242,36 @@ services:
       - --load-model=sentiment_v1
       - --load-model=sentiment_v2
 
+  prometheus:
+    image: dockerhub.timeweb.cloud/prom/prometheus:v3.5.0
+    container_name: clearml-prometheus
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./monitoring:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+      - --web.listen-address=127.0.0.1:19090
+
+  grafana:
+    image: dockerhub.timeweb.cloud/grafana/grafana:12.1.1
+    container_name: clearml-grafana
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - prometheus
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: "13000"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+
 networks:
   frontend:
     driver: bridge
@@ -263,3 +293,5 @@ volumes:
     name: clearml_mongo_configdb
   agent_cache:
   triton_cache:
+  prometheus_data:
+  grafana_data:
