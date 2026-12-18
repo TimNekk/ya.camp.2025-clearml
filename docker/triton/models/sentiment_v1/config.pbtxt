@@ -28,6 +28,6 @@ instance_group [
 parameters {
   key: "MODEL_ID"
   value {
-    string_value: ""
+    string_value: "03986d80e361452a951ae70b4f2c9648"
   }
 }

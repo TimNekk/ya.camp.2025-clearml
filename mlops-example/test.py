@@ -17,8 +17,6 @@ pipe = PipelineController(
         "--env CLEARML_API_HOST=http://apiserver:8008 "
         "--env CLEARML_WEB_HOST=http://webserver:80 "
         "--env CLEARML_FILES_HOST=http://fileserver:8081 "
-        "--env CLEARML_API_ACCESS_KEY=6WSKVKHI0X050S9E8GK8NZFFM03PC6 "
-        "--env CLEARML_API_SECRET_KEY=5Hp8AQevvQ2fgeVrq7hJRER0JHoaLDl3s7zWWIeO85V1cl3LGZmIbtIGotKqxArvc4Q "
         "--env CLEARML_CPU_ONLY=1 "
     ),
     enable_local_imports=True,

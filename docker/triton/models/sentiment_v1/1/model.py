@@ -13,7 +13,9 @@ class TritonPythonModel:
     def initialize(self, args):
         config = json.loads(args["model_config"])
 
-        model_id = config["parameters"]["MODEL_ID"]["string_value"]
+        model_id = config["parameters"]["MODEL_ID"]["string_value"].strip()
+        if not model_id:
+            raise ValueError("MODEL_ID must be configured")
 
         print(f"Loading ClearML model: {model_id}", flush=True)
 
@@ -22,7 +24,8 @@ class TritonPythonModel:
 
         self.model = joblib.load(model_path)
 
-        print("Model loaded successfully", flush=True)
+        features = len(self.model.named_steps["tfidf"].vocabulary_)
+        print(f"{args['model_name']}: loaded {model_id}, features={features}", flush=True)
 
     def execute(self, requests):
         responses = []
